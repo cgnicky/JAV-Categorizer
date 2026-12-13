@@ -26,6 +26,7 @@ class AppState:
         self._pause_sync = False
         self._pending_update_paths: list[str] = []
         self._busy_status: ft.Text | None = None
+        self._busy_progress: ft.ProgressBar | None = None
 
         page.overlay.append(self.file_picker)
         self.file_picker.on_result = self._on_picker_result
@@ -34,10 +35,21 @@ class AppState:
     def attach_busy_status(self, control: ft.Text) -> None:
         self._busy_status = control
 
+    def attach_status_ui(self, status_text: ft.Text, progress: ft.ProgressBar | None = None) -> None:
+        self._busy_status = status_text
+        self._busy_progress = progress
+
     def set_busy_label(self, task: str | None) -> None:
         if self._busy_status is None:
             return
-        self._busy_status.value = f"Running: {task}" if task else "Ready"
+        if task:
+            self._busy_status.value = f"Running: {task}"
+            if self._busy_progress is not None:
+                self._busy_progress.visible = True
+        else:
+            self._busy_status.value = "Ready"
+            if self._busy_progress is not None:
+                self._busy_progress.visible = False
         self.page.update()
 
     def apply_ui_theme(self) -> None:

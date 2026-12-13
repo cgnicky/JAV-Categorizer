@@ -1,35 +1,45 @@
 import flet as ft
 
 from flet_ui.schedule import schedule_ui
-from flet_ui.state import PLACEHOLDER_KEYWORDS
-from flet_ui.widgets.layout import LABEL_SIZE, primary_actions_row, side_log_layout
+from flet_ui.widgets.layout import LABEL_SIZE, side_log_layout, surface_card
 from flet_ui.widgets.log_panel import clear_log, make_buffered_log_sink, make_log_field
 from workers.query_worker import JavQuery
 
 TASK_NAME = "Media Query"
 
 
+def _result_chip(text: ft.Text) -> ft.Container:
+    return ft.Container(
+        content=text,
+        padding=ft.padding.symmetric(horizontal=10, vertical=4),
+        border_radius=12,
+        bgcolor=ft.Colors.with_opacity(0.08, ft.Colors.PRIMARY),
+    )
+
+
 def build_query_tab(state) -> ft.Column:
     keywords = ft.TextField(
-        value=PLACEHOLDER_KEYWORDS,
         hint_text="Title or code…",
         expand=True,
         text_size=LABEL_SIZE,
+        dense=True,
     )
-    record_count = ft.Text("0 results", size=12)
+    record_count = ft.Text("0 results", size=11, weight=ft.FontWeight.W_500)
+    record_chip = _result_chip(record_count)
     results = make_log_field()
-    search_btn = ft.FilledButton("Search")
-    clear_btn = ft.TextButton("Clear", style=ft.ButtonStyle(text_style=ft.TextStyle(size=12)))
-    title_radio = ft.Radio(value="label", label="Title")
-    actor_radio = ft.Radio(value="actor", label="Actor")
-    search_type = ft.RadioGroup(content=ft.Row([title_radio, actor_radio]), value="label")
+    search_btn = ft.FilledButton("Search", icon=ft.Icons.SEARCH)
+    search_type = ft.SegmentedButton(
+        selected={"label"},
+        segments=[
+            ft.Segment(value="label", label=ft.Text("Title")),
+            ft.Segment(value="actor", label=ft.Text("Actor")),
+        ],
+    )
 
-    def on_focus(_e: ft.ControlEvent) -> None:
-        if keywords.value == PLACEHOLDER_KEYWORDS:
-            keywords.value = ""
-            state.page.update()
-
-    keywords.on_focus = on_focus
+    def current_search_type() -> str | None:
+        if not search_type.selected:
+            return None
+        return next(iter(search_type.selected))
 
     def clear_results(_e):
         clear_log(results)
@@ -39,15 +49,16 @@ def build_query_tab(state) -> ft.Column:
     def run_query(_e):
         if state.warn_busy():
             return
-        if not search_type.value:
-            state.show_info("Error!", "No Type Selected!")
+        st = current_search_type()
+        if not st:
+            state.show_info("Error!", "No type selected.")
             return
         clear_log(results)
         record_count.value = "0 results"
         search_btn.disabled = True
         state.page.update()
 
-        worker = JavQuery(keywords.value, search_type.value)
+        worker = JavQuery(keywords.value or "", st)
         append_line, _, drain_log = make_buffered_log_sink(state.page, results)
 
         def on_result(line: str) -> None:
@@ -74,25 +85,35 @@ def build_query_tab(state) -> ft.Column:
         worker.start(on_result=on_result, on_count=on_count, on_finished=on_finished)
 
     search_btn.on_click = run_query
-    clear_btn.on_click = clear_results
+
+    search_card = surface_card(
+        ft.Column(
+            [
+                ft.Row(
+                    [
+                        search_type,
+                        keywords,
+                        search_btn,
+                    ],
+                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                    spacing=10,
+                ),
+            ],
+            spacing=8,
+        ),
+        expand=False,
+        padding=16,
+    )
 
     body = side_log_layout(
         state.page,
-        [
-            ft.Row(
-                [
-                    search_type,
-                    keywords,
-                    search_btn,
-                ],
-                vertical_alignment=ft.CrossAxisAlignment.CENTER,
-            ),
-            primary_actions_row(clear_btn, record_count),
-        ],
+        [search_card],
         results,
         title="Results",
-        work_flex=4,
+        work_flex=3,
         log_flex=5,
+        header_trailing=[record_chip],
+        on_clear=clear_results,
     )
 
     return ft.Column([body], expand=True)

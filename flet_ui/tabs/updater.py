@@ -5,8 +5,8 @@ from flet_ui.widgets.layout import (
     CAPTION_SIZE,
     LABEL_SIZE,
     primary_actions_row,
-    section_divider,
     section_title,
+    surface_card,
 )
 from workers.updater_worker import JavDatabaseUpdater
 
@@ -20,12 +20,19 @@ def build_updater_tab(state) -> ft.Column:
         hint_text="Folder to add to queue…",
         expand=True,
         text_size=LABEL_SIZE,
+        dense=True,
     )
-    dir_list = ft.ListView(expand=True, spacing=4)
+    dir_list = ft.ListView(expand=True, spacing=4, height=200)
+    queue_empty = ft.Text(
+        "No folders queued. Browse or paste a path, then Add.",
+        size=CAPTION_SIZE,
+        italic=True,
+        color=ft.Colors.ON_SURFACE_VARIANT,
+    )
     queue_label = ft.Text("0 folder(s) queued", size=CAPTION_SIZE)
     status = ft.Text("Idle", size=LABEL_SIZE)
     progress = ft.ProgressBar(value=0, expand=True)
-    update_btn = ft.FilledButton("Update all")
+    update_btn = ft.FilledButton("Update all", icon=ft.Icons.SYNC)
     paths: list[str] = []
     prog_state = {"max": 1, "val": 0}
 
@@ -35,21 +42,24 @@ def build_updater_tab(state) -> ft.Column:
 
     def refresh_list() -> None:
         dir_list.controls.clear()
-        for p in paths:
+        if not paths:
+            dir_list.controls.append(queue_empty)
+        else:
+            for p in paths:
 
-            def remove_click(_e, path=p):
-                if path in paths:
-                    paths.remove(path)
-                    refresh_list()
-                    refresh_queue_label()
-                    state.page.update()
+                def remove_click(_e, path=p):
+                    if path in paths:
+                        paths.remove(path)
+                        refresh_list()
+                        refresh_queue_label()
+                        state.page.update()
 
-            dir_list.controls.append(
-                ft.ListTile(
-                    title=ft.Text(p, size=13),
-                    trailing=ft.IconButton(ft.Icons.CLOSE, tooltip="Remove", on_click=remove_click),
+                dir_list.controls.append(
+                    ft.ListTile(
+                        title=ft.Text(p, size=13),
+                        trailing=ft.IconButton(ft.Icons.CLOSE, tooltip="Remove", on_click=remove_click),
+                    )
                 )
-            )
         refresh_queue_label()
         state.page.update()
 
@@ -131,28 +141,48 @@ def build_updater_tab(state) -> ft.Column:
         start_next_job()
 
     update_btn.on_click = run_update
-    refresh_queue_label()
+    refresh_list()
 
     return ft.Column(
         [
-            ft.Row(
-                [
-                    ft.Text("Folder", size=LABEL_SIZE, width=72),
-                    path_field,
-                    ft.OutlinedButton("Browse", on_click=browse),
-                    ft.OutlinedButton("Add", on_click=add_path),
-                ],
-                vertical_alignment=ft.CrossAxisAlignment.CENTER,
+            surface_card(
+                ft.Column(
+                    [
+                        ft.Row(
+                            [
+                                ft.Text("Folder", size=LABEL_SIZE, width=80, weight=ft.FontWeight.W_500),
+                                path_field,
+                                ft.OutlinedButton("Browse", icon=ft.Icons.FOLDER_OPEN_OUTLINED, on_click=browse),
+                                ft.OutlinedButton("Add", on_click=add_path),
+                            ],
+                            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                            spacing=10,
+                        ),
+                        primary_actions_row(
+                            ft.TextButton("Clear queue", on_click=clear_paths),
+                            queue_label,
+                        ),
+                        section_title("Queue"),
+                        dir_list,
+                    ],
+                    spacing=10,
+                ),
+                expand=False,
             ),
-            primary_actions_row(ft.TextButton("Clear queue", on_click=clear_paths), queue_label),
-            section_title("Queue"),
-            dir_list,
-            section_divider(),
-            section_title("Progress"),
-            status,
-            progress,
-            ft.Row([update_btn], alignment=ft.MainAxisAlignment.END),
+            surface_card(
+                ft.Column(
+                    [
+                        section_title("Progress"),
+                        status,
+                        progress,
+                        ft.Row([update_btn], alignment=ft.MainAxisAlignment.END),
+                    ],
+                    spacing=10,
+                ),
+                expand=True,
+            ),
         ],
         expand=True,
-        spacing=10,
+        spacing=12,
+        scroll=ft.ScrollMode.AUTO,
     )

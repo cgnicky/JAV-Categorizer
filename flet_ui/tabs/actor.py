@@ -32,9 +32,9 @@ def build_actor_tab(state) -> ft.Column:
     group_checks: list[ft.Checkbox] = []
     header_sync = {"flag": False}
     header_check = ft.Checkbox(disabled=True)
-    scan_btn = ft.FilledButton("Scan")
-    stop_btn = ft.OutlinedButton("Stop", disabled=True)
-    move_btn = ft.OutlinedButton("Move selected", disabled=True)
+    scan_btn = ft.FilledButton("Scan", icon=ft.Icons.PLAY_ARROW_ROUNDED)
+    stop_btn = ft.OutlinedButton("Stop", icon=ft.Icons.STOP_ROUNDED, disabled=True)
+    move_btn = ft.OutlinedButton("Move selected", icon=ft.Icons.DRIVE_FILE_MOVE_OUTLINE, disabled=True)
     pause_field = state.make_pause_field()
     move_dialog_holder: dict = {"dlg": None}
     move_progress = ft.ProgressBar(width=400, value=0)

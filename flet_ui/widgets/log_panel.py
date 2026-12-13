@@ -8,6 +8,7 @@ import flet as ft
 from flet_ui.schedule import schedule_ui
 
 LOG_FLUSH_BATCH = 25
+LOG_FONT_FAMILY = "Consolas"
 
 
 def make_log_field(expand: bool = True) -> ft.TextField:
@@ -16,6 +17,14 @@ def make_log_field(expand: bool = True) -> ft.TextField:
         read_only=True,
         min_lines=10,
         expand=expand,
+        border=ft.InputBorder.NONE,
+        filled=True,
+        bgcolor=ft.Colors.with_opacity(0.03, ft.Colors.ON_SURFACE),
+        text_style=ft.TextStyle(
+            font_family=LOG_FONT_FAMILY,
+            size=11,
+        ),
+        content_padding=ft.padding.symmetric(horizontal=10, vertical=8),
     )
 
 

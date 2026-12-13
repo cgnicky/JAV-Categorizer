@@ -99,7 +99,7 @@ def build_fixer_tab(state) -> ft.Column:
             append_log(log, msg)
         scan(_e)
 
-    scan_btn = ft.OutlinedButton("Scan", on_click=scan)
+    scan_btn = ft.OutlinedButton("Scan", icon=ft.Icons.FIND_IN_PAGE_OUTLINED, on_click=scan)
     rename_btn.on_click = rename
 
     rebuild_table()

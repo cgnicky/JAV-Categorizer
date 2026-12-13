@@ -22,9 +22,8 @@ def build_classifier_tab(state) -> ft.Column:
     )
     log = make_log_field()
     pause_field = state.make_pause_field()
-    run_btn = ft.FilledButton("Run")
-    stop_btn = ft.OutlinedButton("Stop", disabled=True)
-    clear_btn = ft.TextButton("Clear log", style=ft.ButtonStyle(text_style=ft.TextStyle(size=12)))
+    run_btn = ft.FilledButton("Run", icon=ft.Icons.PLAY_ARROW_ROUNDED)
+    stop_btn = ft.OutlinedButton("Stop", icon=ft.Icons.STOP_ROUNDED, disabled=True)
 
     def set_running(running: bool) -> None:
         run_btn.disabled = running
@@ -69,17 +68,17 @@ def build_classifier_tab(state) -> ft.Column:
 
     run_btn.on_click = run_classifier
     stop_btn.on_click = stop_classifier
-    clear_btn.on_click = clear_output
 
     body = side_log_layout(
         state.page,
         [
             path_row,
-            primary_actions_row(run_btn, stop_btn, clear_btn),
+            primary_actions_row(run_btn, stop_btn),
             javlib_pause_advanced(state, pause_field),
         ],
         log,
         title="Output",
+        on_clear=clear_output,
     )
 
     return ft.Column([body], expand=True)

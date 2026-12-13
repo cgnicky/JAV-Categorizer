@@ -1,8 +1,10 @@
 """Shared layout helpers for tabs."""
 
+from collections.abc import Callable
+
 import flet as ft
 
-from flet_ui.theme import panel_bgcolor
+from flet_ui.theme import CARD_RADIUS, panel_bgcolor
 
 LABEL_SIZE = 13
 CAPTION_SIZE = 11
@@ -18,6 +20,22 @@ def section_divider() -> ft.Divider:
     return ft.Divider(height=1)
 
 
+def surface_card(
+    content: ft.Control,
+    *,
+    expand: bool | int | None = True,
+    padding: int = 16,
+) -> ft.Container:
+    return ft.Container(
+        content=content,
+        expand=expand,
+        padding=padding,
+        border_radius=CARD_RADIUS,
+        border=ft.border.all(1, ft.Colors.OUTLINE_VARIANT),
+        bgcolor=ft.Colors.SURFACE,
+    )
+
+
 def folder_path_row(
     state,
     *,
@@ -26,21 +44,32 @@ def folder_path_row(
     hint: str = "Select a folder…",
     persist_field: str | None = None,
 ) -> tuple[ft.TextField, ft.Row]:
-    field = ft.TextField(value=value, hint_text=hint, expand=True, text_size=LABEL_SIZE)
+    field = ft.TextField(
+        value=value,
+        hint_text=hint,
+        expand=True,
+        text_size=LABEL_SIZE,
+        dense=True,
+    )
     row = ft.Row(
         [
-            ft.Text(label, size=LABEL_SIZE, width=72),
+            ft.Text(label, size=LABEL_SIZE, width=80, weight=ft.FontWeight.W_500),
             field,
-            ft.OutlinedButton("Browse", on_click=lambda _e: state.browse_into(field, persist_field)),
+            ft.OutlinedButton(
+                "Browse",
+                icon=ft.Icons.FOLDER_OPEN_OUTLINED,
+                on_click=lambda _e: state.browse_into(field, persist_field),
+            ),
         ],
         vertical_alignment=ft.CrossAxisAlignment.CENTER,
+        spacing=10,
     )
     return field, row
 
 
 def javlib_pause_advanced(state, pause_field: ft.TextField) -> ft.ExpansionTile:
     return ft.ExpansionTile(
-        tile_padding=ft.padding.symmetric(horizontal=4, vertical=0),
+        tile_padding=ft.padding.symmetric(horizontal=0, vertical=0),
         title=ft.Text("Advanced", size=12, weight=ft.FontWeight.W_500),
         subtitle=ft.Text(
             "JavLibrary delay between requests",
@@ -50,7 +79,7 @@ def javlib_pause_advanced(state, pause_field: ft.TextField) -> ft.ExpansionTile:
         controls=[
             ft.Row(
                 [
-                    ft.Text("Pause (s)", size=CAPTION_SIZE, width=72),
+                    ft.Text("Pause (s)", size=CAPTION_SIZE, width=80),
                     pause_field,
                 ]
             ),
@@ -72,6 +101,8 @@ def side_log_layout(
     title: str = "Output",
     work_flex: int = 5,
     log_flex: int = 4,
+    header_trailing: list[ft.Control] | None = None,
+    on_clear: Callable[[ft.ControlEvent], None] | None = None,
 ) -> ft.Row:
     """Main controls on the left; collapsible log panel on the right."""
     panel_open = {"value": True}
@@ -84,19 +115,31 @@ def side_log_layout(
         style=ft.ButtonStyle(padding=4),
     )
 
+    header_actions: list[ft.Control] = []
+    if header_trailing:
+        header_actions.extend(header_trailing)
+    if on_clear is not None:
+        header_actions.append(
+            ft.TextButton(
+                "Clear",
+                style=ft.ButtonStyle(text_style=ft.TextStyle(size=12)),
+                on_click=on_clear,
+            )
+        )
+    header_actions.append(collapse_btn)
+
     log_field.expand = True
-    log_field.text_size = CAPTION_SIZE
 
     log_body = ft.Column(
         [
             ft.Row(
-                [header_title, collapse_btn],
+                [header_title, ft.Row(header_actions, spacing=0, tight=True)],
                 alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
             ),
             log_field,
         ],
         expand=True,
-        spacing=6,
+        spacing=8,
     )
 
     expand_btn = ft.IconButton(
@@ -117,14 +160,14 @@ def side_log_layout(
     log_panel = ft.Container(
         content=log_body,
         expand=log_flex,
-        padding=10,
-        border_radius=8,
+        padding=12,
+        border_radius=CARD_RADIUS,
         bgcolor=panel_bgcolor(),
         border=ft.border.all(1, ft.Colors.OUTLINE_VARIANT),
     )
 
-    work_column = ft.Column(work_controls, expand=work_flex, spacing=10, scroll=ft.ScrollMode.AUTO)
-    divider = ft.VerticalDivider(width=1, color=ft.Colors.OUTLINE_VARIANT)
+    work_inner = ft.Column(work_controls, spacing=12, scroll=ft.ScrollMode.AUTO)
+    work_column = surface_card(work_inner, expand=work_flex, padding=16)
 
     def apply_panel_state() -> None:
         if panel_open["value"]:
@@ -155,10 +198,9 @@ def side_log_layout(
     return ft.Row(
         [
             work_column,
-            divider,
             log_panel,
         ],
         expand=True,
         vertical_alignment=ft.CrossAxisAlignment.STRETCH,
-        spacing=10,
+        spacing=12,
     )

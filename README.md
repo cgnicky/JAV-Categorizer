@@ -37,6 +37,6 @@ ruff check .
 ## Notes
 
 - Database: `javlist.db` at project root (auto-created).
-- **Theme:** use the **Theme** dropdown in the app bar: Light, Dark, or System (follows OS). Stored as `ui_theme` in `~/.jav_tools/settings.json`.
+- **Theme:** use the brightness icon in the page header: Light, Dark, or System (follows OS). Stored as `ui_theme` in `~/.jav_tools/settings.json`.
 - **JavLib pause:** use **JavLib pause (s)** on the Classifier or Actor Searcher tab (0 = off, default `1.5`). Saved as `javlib_search_pause_seconds` in `~/.jav_tools/settings.json`. Applies before each JavLibrary **web** request (not DB cache hits).
 - **JavLibrary rate limits / resume:** web hits are saved to `javlist.db` and per-file `classification_progress` (`resolved`). Actor Searcher **Scan** skips those files (`From database:` in the log) and only opens the browser for the rest. After a rate limit, scan again to continue from the first pending file.
