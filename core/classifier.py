@@ -55,10 +55,10 @@ class ClassifierService:
             )
             raise
 
-        self.on_message(
-            move_classified_file(base_path, filename, actor_name, self.on_message)
-        )
-        clear_classification_progress(base_path, filename, self.db_path)
+        result = move_classified_file(base_path, filename, actor_name, self.on_message)
+        self.on_message(result)
+        if result.startswith("Moved"):
+            clear_classification_progress(base_path, filename, self.db_path)
 
     def run(self) -> None:
         base_path = Path(self.path)
@@ -105,6 +105,9 @@ class ClassifierService:
                         "run again later; known actors are already in javlist.db."
                     )
                     break
+                except Exception as error:
+                    self.on_message(f"Skipped {filename}: {error}")
+                    continue
             else:
                 self.on_message("Process all completed !")
         finally:
