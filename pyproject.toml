@@ -1,6 +1,6 @@
 [project]
 name = "jav-tools"
-version = "0.2.0"
+version = "1.0.0"
 description = "Flet desktop utilities for JAV media classification and SQLite catalog."
 readme = "README.md"
 requires-python = ">=3.10"
