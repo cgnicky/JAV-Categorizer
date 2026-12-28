@@ -71,7 +71,7 @@ def test_classification_progress(tmp_path: Path):
 
     conn = establish_to_db(db_file)
     cur = conn.execute(
-        f"SELECT name FROM sqlite_master WHERE type='table' AND name=?",
+        "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
         (PROGRESS_TABLE,),
     )
     assert cur.fetchone()[0] == PROGRESS_TABLE

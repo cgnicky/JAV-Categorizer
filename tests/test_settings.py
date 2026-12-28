@@ -5,12 +5,19 @@ def test_save_and_load_settings(tmp_path, monkeypatch):
     monkeypatch.setattr("core.settings.SETTINGS_FILE", tmp_path / "settings.json")
     monkeypatch.setattr("core.settings.SETTINGS_DIR", tmp_path)
 
-    settings = AppSettings(classifier_path="D:/Videos", fixer_path="/tmp/fix")
+    settings = AppSettings(
+        classifier_path="D:/Videos",
+        fixer_path="/tmp/fix",
+        concat_input_dir="D:/zips",
+        concat_output_path="D:/zips/joined.zip",
+    )
     save_settings(settings)
     loaded = load_settings()
 
     assert loaded.classifier_path == "D:/Videos"
     assert loaded.fixer_path == "/tmp/fix"
+    assert loaded.concat_input_dir == "D:/zips"
+    assert loaded.concat_output_path == "D:/zips/joined.zip"
     assert loaded.javlib_search_pause_seconds == 1.5
 
 

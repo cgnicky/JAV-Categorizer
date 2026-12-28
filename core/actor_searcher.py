@@ -40,11 +40,24 @@ def scan_first_level_mp4(path: str | Path) -> list[str]:
     )
 
 
+SORT_BY_NAME = "name"
+SORT_BY_COUNT = "count"
+
+
+def sort_actor_groups(groups: list[ActorGroup], sort_by: str = SORT_BY_NAME) -> list[ActorGroup]:
+    """Return groups ordered by actor name or by file count (highest first)."""
+    if sort_by == SORT_BY_COUNT:
+        return sorted(groups, key=lambda group: (-len(group.files), group.actor.lower()))
+    return sorted(groups, key=lambda group: group.actor.lower())
+
+
 def _groups_from_map(grouped: dict[str, list[str]]) -> list[ActorGroup]:
-    return [
-        ActorGroup(actor=actor, files=files, checked=True)
-        for actor, files in sorted(grouped.items(), key=lambda item: item[0].lower())
-    ]
+    return sort_actor_groups(
+        [
+            ActorGroup(actor=actor, files=files, checked=True)
+            for actor, files in grouped.items()
+        ]
+    )
 
 
 def group_files_by_actor(
@@ -185,13 +198,31 @@ def move_actor_groups(
         for filename in group.files
     ]
     total = len(tasks)
+    moved = 0
+    skipped = 0
     for index, (actor, filename) in enumerate(tasks, start=1):
         if on_progress:
             on_progress(index, total, filename)
-        msg = move_classified_file(directory, filename, actor, on_message)
+        try:
+            msg = move_classified_file(directory, filename, actor, on_message)
+        except Exception as error:
+            msg = f"Failed: {filename}"
+            if on_message:
+                on_message(f"Failed to move {filename}: {error}")
         messages.append(msg)
         if msg.startswith("Moved"):
-            clear_classification_progress(directory, filename, resolved_db)
+            moved += 1
+            try:
+                clear_classification_progress(directory, filename, resolved_db)
+            except Exception as error:
+                if on_message:
+                    on_message(f"Moved {filename}, but progress was not cleared: {error}")
+            continue
+        skipped += 1
+        if on_message:
+            on_message(f"Skipped {filename}; continuing with remaining files.")
+    if on_message and total:
+        on_message(f"Move finished: {moved} moved, {skipped} skipped.")
     return messages
 
 

@@ -8,6 +8,7 @@ import flet as ft
 from flet_ui.state import AppState
 from flet_ui.tabs.actor import build_actor_tab
 from flet_ui.tabs.classifier import build_classifier_tab
+from flet_ui.tabs.concat import build_concat_tab
 from flet_ui.tabs.fixer import build_fixer_tab
 from flet_ui.tabs.query import build_query_tab
 from flet_ui.tabs.updater import build_updater_tab
@@ -58,6 +59,13 @@ DESTINATIONS: tuple[Destination, ...] = (
         ft.Icons.PEOPLE_OUTLINE_OUTLINED,
         ft.Icons.PEOPLE,
         build_actor_tab,
+    ),
+    Destination(
+        "Manga Joiner",
+        "Join ZIP archives of images into one ZIP",
+        ft.Icons.UNARCHIVE_OUTLINED,
+        ft.Icons.UNARCHIVE,
+        build_concat_tab,
     ),
 )
 

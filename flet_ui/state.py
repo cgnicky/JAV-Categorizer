@@ -22,6 +22,9 @@ class AppState:
         self.file_picker = ft.FilePicker()
         self._browse_target: ft.TextField | None = None
         self._browse_persist_field: str | None = None
+        self._picker_mode: str = "directory"
+        self._files_callback: Callable[[list[str]], None] | None = None
+        self._save_callback: Callable[[str], None] | None = None
         self.pause_fields: list[ft.TextField] = []
         self._pause_sync = False
         self._pending_update_paths: list[str] = []
@@ -128,12 +131,70 @@ class AppState:
         return False
 
     def browse_into(self, target: ft.TextField, persist_field: str | None = None) -> None:
+        self._picker_mode = "directory"
+        self._files_callback = None
+        self._save_callback = None
         self._browse_target = target
         self._browse_persist_field = persist_field
         start = (target.value or "").strip()
         self.file_picker.get_directory_path(initial_directory=start if start else None)
 
+    def pick_zip_files(
+        self,
+        callback: Callable[[list[str]], None],
+        initial_directory: str | None = None,
+    ) -> None:
+        self._picker_mode = "files"
+        self._browse_target = None
+        self._browse_persist_field = None
+        self._save_callback = None
+        self._files_callback = callback
+        start = (initial_directory or "").strip()
+        self.file_picker.pick_files(
+            dialog_title="Select ZIP archives",
+            initial_directory=start if start else None,
+            file_type=ft.FilePickerFileType.CUSTOM,
+            allowed_extensions=["zip"],
+            allow_multiple=True,
+        )
+
+    def save_zip_file(
+        self,
+        callback: Callable[[str], None],
+        *,
+        initial_directory: str | None = None,
+        file_name: str = "output.zip",
+    ) -> None:
+        self._picker_mode = "save"
+        self._browse_target = None
+        self._browse_persist_field = None
+        self._files_callback = None
+        self._save_callback = callback
+        start = (initial_directory or "").strip()
+        self.file_picker.save_file(
+            dialog_title="Save concatenated ZIP",
+            file_name=file_name,
+            initial_directory=start if start else None,
+            file_type=ft.FilePickerFileType.CUSTOM,
+            allowed_extensions=["zip"],
+        )
+
     def _on_picker_result(self, e: ft.FilePickerResultEvent) -> None:
+        mode = self._picker_mode
+        self._picker_mode = "directory"
+        if mode == "files":
+            callback = self._files_callback
+            self._files_callback = None
+            paths = [item.path for item in (e.files or []) if item.path]
+            if callback is not None:
+                callback(paths)
+            return
+        if mode == "save":
+            callback = self._save_callback
+            self._save_callback = None
+            if e.path and callback is not None:
+                callback(e.path)
+            return
         if e.path and self._browse_target is not None:
             self._browse_target.value = e.path
             if self._browse_persist_field:

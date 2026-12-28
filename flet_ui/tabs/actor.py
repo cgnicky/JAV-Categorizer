@@ -1,6 +1,13 @@
 import flet as ft
 
-from core.actor_searcher import ActorGroup, count_move_tasks, scan_first_level_mp4
+from core.actor_searcher import (
+    SORT_BY_COUNT,
+    SORT_BY_NAME,
+    ActorGroup,
+    count_move_tasks,
+    scan_first_level_mp4,
+    sort_actor_groups,
+)
 from core.db import DEFAULT_DB_PATH
 from flet_ui.schedule import schedule_ui
 from flet_ui.widgets.layout import (
@@ -30,6 +37,15 @@ def build_actor_tab(state) -> ft.Column:
     groups_col = ft.Column(scroll=ft.ScrollMode.AUTO, expand=True)
     actor_groups: list[ActorGroup] = []
     group_checks: list[ft.Checkbox] = []
+    sort_by = {"value": SORT_BY_NAME}
+    sort_control = ft.SegmentedButton(
+        selected={SORT_BY_NAME},
+        allow_empty_selection=False,
+        segments=[
+            ft.Segment(value=SORT_BY_NAME, label=ft.Text("Name")),
+            ft.Segment(value=SORT_BY_COUNT, label=ft.Text("File count")),
+        ],
+    )
     header_sync = {"flag": False}
     header_check = ft.Checkbox(disabled=True)
     scan_btn = ft.FilledButton("Scan", icon=ft.Icons.PLAY_ARROW_ROUNDED)
@@ -91,7 +107,13 @@ def build_actor_tab(state) -> ft.Column:
 
     header_check.on_change = on_header_change
 
+    def apply_sort() -> None:
+        ordered = sort_actor_groups(actor_groups, sort_by["value"])
+        actor_groups.clear()
+        actor_groups.extend(ordered)
+
     def rebuild_groups() -> None:
+        apply_sort()
         groups_col.controls.clear()
         group_checks.clear()
         if not actor_groups:
@@ -134,6 +156,14 @@ def build_actor_tab(state) -> ft.Column:
         for i, group in enumerate(actor_groups):
             if i < len(group_checks):
                 group.checked = bool(group_checks[i].value)
+
+    def on_sort_change(_e: ft.ControlEvent) -> None:
+        if sort_control.selected:
+            sort_by["value"] = next(iter(sort_control.selected))
+        sync_checks_from_ui()
+        rebuild_groups()
+
+    sort_control.on_change = on_sort_change
 
     def on_groups_ready(groups: list) -> None:
         actor_groups.clear()
@@ -261,7 +291,16 @@ def build_actor_tab(state) -> ft.Column:
         path_row,
         primary_actions_row(scan_btn, stop_btn, move_btn),
         javlib_pause_advanced(state, pause_field),
-        ft.Row([header_check, ft.Text("Select all actors", size=12)]),
+        ft.Row(
+            [
+                header_check,
+                ft.Text("Select all actors", size=12),
+                ft.Container(expand=True),
+                ft.Text("Sort", size=12, color=ft.Colors.ON_SURFACE_VARIANT),
+                sort_control,
+            ],
+            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+        ),
         section_title("Actors"),
         groups_col,
     ]

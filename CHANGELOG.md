@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Manga Joiner** tab: join multiple ZIP archives of images into one ZIP with user-controlled order and continuous 1-based filenames (`001.jpg` …).
+
 ### Changed
 
 - UI migrated from PyQt5 to **Flet** (desktop). Entry point remains `python JavTools.py`.

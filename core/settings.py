@@ -16,6 +16,8 @@ class AppSettings:
     updater_dir_placeholder: str = "Insert Directory Path Here!"
     fixer_path: str = ""
     actor_path: str = ""
+    concat_input_dir: str = ""
+    concat_output_path: str = ""
     ui_theme: str = "system"
 
 

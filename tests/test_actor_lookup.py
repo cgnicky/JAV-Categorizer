@@ -1,10 +1,11 @@
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+import bs4
+
 from core.actor_lookup import ActorLookup, is_rate_limited_page
 from core.db import establish_to_db, lookup_actor_from_db
 from core.lookup_errors import RateLimitedError
-import bs4
 
 
 def test_lookup_uses_memory_cache(tmp_path: Path):
